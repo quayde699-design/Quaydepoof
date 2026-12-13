@@ -1,0 +1,76 @@
+name: Build Quaydepoof IPA
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']  # Trigger on version tags like v1.0.0
+  workflow_dispatch:  # Manual trigger from Actions tab
+
+permissions:
+  contents: write  # Needed for creating releases
+
+jobs:
+  build:
+    name: Build IPA
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Needed for tags
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build and package IPA
+        run: |
+          chmod +x scripts/build_ipa.sh
+          ./scripts/build_ipa.sh
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Quaydepoof-IPA
+          path: dist/Quaydepoof.ipa
+          retention-days: 30
+
+      - name: Show IPA info
+        if: success()
+        run: |
+          ls -la dist/
+          xcrun codesign -dv dist/Payload/Quaydepoof.app 2>&1 | head -20
+
+      # Create Release when a version tag is pushed (e.g., v1.0.0)
+      - name: Create Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Quaydepoof ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          body: |
+            ## Quaydepoof ${{ github.ref_name }}
+
+            iOS location simulation app with:
+            - Teleport / Joystick / Route playback
+            - GPX import/export
+            - Local HTTP API (127.0.0.1:47291)
+            - URL schemes for Shortcuts
+            - Favorites & History
+
+            **Install:** Download `Quaydepoof.ipa` below and sideload via SideStore, AltStore, or Sideloadly.
+
+            **Requires:** iOS 18.0+
+          files: |
+            dist/Quaydepoof.ipa
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
