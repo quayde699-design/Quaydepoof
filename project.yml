@@ -15,8 +15,7 @@ targets:
   Quaydepoof:
     type: application
     platform: iOS
-    sources:
-      - path: Quaydepoof
+    sources: Quaydepoof
     settings:
       base:
         INFOPLIST_FILE: Quaydepoof/App/Info.plist
