@@ -1,0 +1,43 @@
+name: Build Quaydepoof IPA
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:  # Manual trigger from Actions tab
+
+jobs:
+  build:
+    name: Build IPA
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build and package IPA
+        run: |
+          chmod +x scripts/build_ipa.sh
+          ./scripts/build_ipa.sh
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Quaydepoof-IPA
+          path: dist/Quaydepoof.ipa
+          retention-days: 30
+
+      - name: Show IPA info
+        if: success()
+        run: |
+          ls -la dist/
+          xcrun codesign -dv dist/Payload/Quaydepoof.app 2>&1 | head -20
