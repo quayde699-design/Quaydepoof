@@ -18,6 +18,9 @@ jobs:
       CODE_SIGN_IDENTITY: ""
       CODE_SIGNING_REQUIRED: "NO"
       CODE_SIGNING_ALLOWED: "NO"
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}
 
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +32,7 @@ jobs:
           echo "WORKSPACE: ${{ github.workspace }}"
           ls -la
           echo "---"
-          find . -name "project.yml" -o -name "build_ipa.sh" 2>/dev/null
+          find . -maxdepth 3 -name "*.swift" | head -20
 
       - name: Install xcodegen
         run: brew install xcodegen
