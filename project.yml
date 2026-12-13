@@ -3,11 +3,6 @@ options:
   bundleId: com.quaydepoof.app
   deploymentTarget:
     iOS: "18.0"
-  swiftVersion: "6.0"
-  targetedDeviceFamily: [1, 2]
-  configFiles:
-    Debug: Debug.xcconfig
-    Release: Release.xcconfig
 settings:
   base:
     INFOPLIST_FILE: Quaydepoof/App/Info.plist
@@ -16,19 +11,12 @@ settings:
     CODE_SIGN_IDENTITY: ""
     CODE_SIGNING_REQUIRED: NO
     CODE_SIGNING_ALLOWED: NO
-  configs:
-    Debug:
-      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
-    Release:
-      SWIFT_OPTIMIZATION_LEVEL: -O
 targets:
   Quaydepoof:
     type: application
     platform: iOS
     sources:
       - path: Quaydepoof
-    resources:
-      - path: Quaydepoof/App/Info.plist
     settings:
       base:
         INFOPLIST_FILE: Quaydepoof/App/Info.plist
