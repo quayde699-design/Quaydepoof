@@ -18,35 +18,39 @@ jobs:
       CODE_SIGN_IDENTITY: ""
       CODE_SIGNING_REQUIRED: "NO"
       CODE_SIGNING_ALLOWED: "NO"
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}
 
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
 
-      - name: Debug repo structure
+      - name: Debug structure
         run: |
-          echo "Workspace: ${{ github.workspace }}"
+          pwd
           echo "=== Root ==="
           ls -la
-          echo "=== All ==="
-          find . -maxdepth 3 -name "project.yml" 2>/dev/null
+          echo "=== Find project.yml ==="
+          find . -name "project.yml" 2>/dev/null
+          echo "=== Find scripts ==="
+          find . -name "build_ipa.sh" 2>/dev/null
 
       - name: Install xcodegen
         run: brew install xcodegen
 
       - name: Generate Xcode project
         run: xcodegen generate
-        working-directory: ${{ github.workspace }}
 
-      - name: List schemes
-        run: xcodebuild -list -project Quaydepoof.xcodeproj
-        working-directory: ${{ github.workspace }}
+      - name: Verify project
+        run: |
+          ls -la Quaydepoof.xcodeproj/
+          xcodebuild -list -project Quaydepoof.xcodeproj
 
       - name: Build and package IPA
         run: |
           chmod +x scripts/build_ipa.sh
           ./scripts/build_ipa.sh
-        working-directory: ${{ github.workspace }}
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
