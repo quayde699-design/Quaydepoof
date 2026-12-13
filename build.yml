@@ -21,35 +21,30 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-        with: 
-          fetch-depth: 0
-          path: repo
+        with: { fetch-depth: 0 }
 
       - name: DEBUG - Show actual structure
         run: |
           echo "=== PWD ===" && pwd
           echo "=== LS ===" && ls -la
-          echo "=== LS REPO ===" && ls -la repo/
-          echo "=== FIND SWIFT ===" && find repo -name "*.swift" 2>/dev/null | head -10
+          echo "=== FIND SWIFT ===" && find . -name "*.swift" 2>/dev/null | head -10
 
       - name: Install xcodegen
         run: brew install xcodegen
 
       - name: Generate Xcode project
         run: xcodegen generate
-        working-directory: repo
 
       - name: Build and package IPA
         run: |
           chmod +x scripts/build_ipa.sh
           ./scripts/build_ipa.sh
-        working-directory: repo
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: Quaydepoof-IPA
-          path: repo/dist/Quaydepoof.ipa
+          path: dist/Quaydepoof.ipa
           retention-days: 30
 
       - name: Create Release
@@ -58,6 +53,6 @@ jobs:
         with:
           name: Quaydepoof ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
-          files: repo/dist/Quaydepoof.ipa
+          files: dist/Quaydepoof.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
