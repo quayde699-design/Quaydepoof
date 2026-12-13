@@ -3,7 +3,7 @@ targets:
   Quaydepoof:
     type: application
     platform: iOS
-    sources: Quaydepoof
+    sources: .
     settings:
       base:
         INFOPLIST_FILE: Quaydepoof/App/Info.plist
