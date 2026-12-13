@@ -1,16 +1,4 @@
 name: Quaydepoof
-options:
-  bundleId: com.quaydepoof.app
-  deploymentTarget:
-    iOS: "18.0"
-settings:
-  base:
-    INFOPLIST_FILE: Quaydepoof/App/Info.plist
-    GENERATE_INFOPLIST_FILE: NO
-    CODE_SIGN_STYLE: Automatic
-    CODE_SIGN_IDENTITY: ""
-    CODE_SIGNING_REQUIRED: NO
-    CODE_SIGNING_ALLOWED: NO
 targets:
   Quaydepoof:
     type: application
@@ -19,3 +7,12 @@ targets:
     settings:
       base:
         INFOPLIST_FILE: Quaydepoof/App/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO
+        IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        PRODUCT_BUNDLE_IDENTIFIER: com.quaydepoof.app
