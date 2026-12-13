@@ -1,0 +1,23 @@
+name: Quaydepoof
+bundleId: com.quaydepoof.app
+deploymentTarget:
+  iOS: "18.0"
+swiftVersion: "6.0"
+targetedDeviceFamily: [1, 2]
+configurations:
+  Debug: debug
+  Release: release
+settings:
+  INFOPLIST_FILE: Quaydepoof/App/Info.plist
+  GENERATE_INFOPLIST_FILE: NO
+  CODE_SIGN_STYLE: Automatic
+targets:
+  Quaydepoof:
+    type: application
+    platform: iOS
+    sources:
+      - path: Quaydepoof
+        includes:
+          - "**/*.swift"
+    resources:
+      - path: Quaydepoof/App/Info.plist
