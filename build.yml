@@ -1,86 +1,66 @@
-#!/bin/bash
-# Quaydepoof IPA Build Script
-# Runs xcodegen, builds the app via xcodebuild, and packages it as an IPA
+name: Build Quaydepoof IPA
 
-set -euo pipefail
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  workflow_dispatch:
 
-PROJECT_NAME="Quaydepoof"
-SCHEME="Quaydepoof"
-CONFIGURATION="Release"
-SDK="iphoneos"
-OUTPUT_DIR="dist"
-APP_NAME="${PROJECT_NAME}.app"
-IPA_NAME="${PROJECT_NAME}.ipa"
+permissions:
+  contents: write
 
-log_info() { echo -e "\033[0;34m[INFO]\033[0m $1"; }
-log_success() { echo -e "\033[0;32m[SUCCESS]\033[0m $1"; }
-log_error() { echo -e "\033[0;31m[ERROR]\033[0m $1"; }
+jobs:
+  build:
+    name: Build IPA
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      CODE_SIGN_IDENTITY: ""
+      CODE_SIGNING_REQUIRED: "NO"
+      CODE_SIGNING_ALLOWED: "NO"
 
-check_prerequisites() {
-    log_info "Checking prerequisites..."
-    command -v xcodegen >/dev/null || { log_error "xcodegen not found"; exit 1; }
-    command -v xcodebuild >/dev/null || { log_error "xcodebuild not found"; exit 1; }
-    command -v xcrun >/dev/null || { log_error "xcrun not found"; exit 1; }
-    log_success "Prerequisites OK"
-}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
 
-generate_project() {
-    log_info "Generating Xcode project..."
-    xcodegen generate
-    log_success "Project generated"
-}
+      - name: Debug repo structure
+        run: |
+          echo "Workspace: ${{ github.workspace }}"
+          echo "=== Root ==="
+          ls -la
+          echo "=== All ==="
+          find . -maxdepth 3 -name "project.yml" 2>/dev/null
 
-build_app() {
-    log_info "Building ${PROJECT_NAME} (${CONFIGURATION})..."
-    
-    xcodebuild \
-        -project "${PROJECT_NAME}.xcodeproj" \
-        -scheme "${SCHEME}" \
-        -configuration "${CONFIGURATION}" \
-        -sdk "${SDK}" \
-        -derivedDataPath "build" \
-        -quiet \
-        build \
-        CODE_SIGN_IDENTITY="" \
-        CODE_SIGNING_REQUIRED=NO \
-        CODE_SIGNING_ALLOWED=NO
+      - name: Install xcodegen
+        run: brew install xcodegen
 
-    BUILT_APP=$(find "build" -name "${APP_NAME}" -type d | head -n 1)
-    if [ -z "${BUILT_APP}" ]; then
-        log_error "Built app not found"
-        exit 1
-    fi
-    log_success "App built at: ${BUILT_APP}"
-}
+      - name: Generate Xcode project
+        run: xcodegen generate
+        working-directory: ${{ github.workspace }}
 
-package_ipa() {
-    log_info "Packaging IPA..."
-    rm -rf "${OUTPUT_DIR}"
-    mkdir -p "${OUTPUT_DIR}/Payload"
-    cp -R "${BUILT_APP}" "${OUTPUT_DIR}/Payload/"
-    cd "${OUTPUT_DIR}"
-    zip -r -q "${IPA_NAME}" "Payload"
-    cd ..
-    if [ -f "${OUTPUT_DIR}/${IPA_NAME}" ]; then
-        IPA_SIZE=$(du -h "${OUTPUT_DIR}/${IPA_NAME}" | cut -f1)
-        log_success "IPA created: ${OUTPUT_DIR}/${IPA_NAME} (${IPA_SIZE})"
-    else
-        log_error "IPA creation failed"
-        exit 1
-    fi
-}
+      - name: List schemes
+        run: xcodebuild -list -project Quaydepoof.xcodeproj
+        working-directory: ${{ github.workspace }}
 
-main() {
-    echo "========================================"
-    echo "  Quaydepoof IPA Build Script"
-    echo "========================================"
-    check_prerequisites
-    generate_project
-    build_app
-    package_ipa
-    echo "========================================"
-    log_success "Build complete!"
-    echo "IPA: ${OUTPUT_DIR}/${IPA_NAME}"
-}
+      - name: Build and package IPA
+        run: |
+          chmod +x scripts/build_ipa.sh
+          ./scripts/build_ipa.sh
+        working-directory: ${{ github.workspace }}
 
-main "$@"
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Quaydepoof-IPA
+          path: dist/Quaydepoof.ipa
+          retention-days: 30
+
+      - name: Create Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Quaydepoof ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          files: dist/Quaydepoof.ipa
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
