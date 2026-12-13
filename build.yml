@@ -3,31 +3,42 @@ name: Build Quaydepoof IPA
 on:
   push:
     branches: [main, master]
-  workflow_dispatch:  # Manual trigger from Actions tab
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     name: Build IPA
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    env:
+      CODE_SIGN_IDENTITY: ""
+      CODE_SIGNING_REQUIRED: "NO"
+      CODE_SIGNING_ALLOWED: "NO"
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
 
       - name: Install xcodegen
         run: brew install xcodegen
 
-      - name: Show Xcode version
-        run: xcodebuild -version
-
       - name: Generate Xcode project
         run: xcodegen generate
+        working-directory: ${{ github.workspace }}
+
+      - name: List schemes
+        run: xcodebuild -list -project Quaydepoof.xcodeproj
+        working-directory: ${{ github.workspace }}
 
       - name: Build and package IPA
         run: |
           chmod +x scripts/build_ipa.sh
           ./scripts/build_ipa.sh
+        working-directory: ${{ github.workspace }}
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
@@ -36,8 +47,12 @@ jobs:
           path: dist/Quaydepoof.ipa
           retention-days: 30
 
-      - name: Show IPA info
-        if: success()
-        run: |
-          ls -la dist/
-          xcrun codesign -dv dist/Payload/Quaydepoof.app 2>&1 | head -20
+      - name: Create Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Quaydepoof ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          files: dist/Quaydepoof.ipa
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
