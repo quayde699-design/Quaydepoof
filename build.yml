@@ -27,6 +27,7 @@ jobs:
         run: |
           echo "=== PWD ===" && pwd
           echo "=== LS ===" && ls -la
+          echo "=== FIND SCRIPTS ===" && find . -name "build_ipa.sh" 2>/dev/null
           echo "=== FIND SWIFT ===" && find . -name "*.swift" 2>/dev/null | head -10
 
       - name: Install xcodegen
@@ -37,8 +38,13 @@ jobs:
 
       - name: Build and package IPA
         run: |
-          chmod +x scripts/build_ipa.sh
-          ./scripts/build_ipa.sh
+          SCRIPT_PATH=$(find . -name "build_ipa.sh" 2>/dev/null | head -1)
+          if [ -z "$SCRIPT_PATH" ]; then
+            echo "ERROR: build_ipa.sh not found"
+            exit 1
+          fi
+          chmod +x "$SCRIPT_PATH"
+          "$SCRIPT_PATH"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
